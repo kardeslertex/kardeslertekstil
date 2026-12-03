@@ -1,9 +1,9 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/assets/logo-kit-badge.webp"><title>KT Teklif</title><style>
 *{box-sizing:border-box}body{margin:auto;max-width:780px;background:#f5f3ef;color:#21252b;font:16px system-ui;padding:20px}header{border-top:5px solid #e66828;padding-top:14px}header small{font-weight:750;letter-spacing:.08em}h1{margin:4px 0 22px}h2{font-size:20px;margin:0 0 12px}section{background:white;border:1px solid #ddd8cf;border-radius:14px;padding:16px;margin:14px 0}input,select,textarea,button{font:inherit;border:1px solid #bcb9b4;border-radius:8px;padding:10px;max-width:100%}textarea,input,select{width:100%;background:white}button{background:#25292e;color:white;cursor:pointer;min-height:44px}button:disabled{opacity:.55}textarea{margin-bottom:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(123px,1fr));gap:8px;max-height:370px;overflow:auto;margin-top:12px}.catalog button{background:#faf9f7;color:inherit;text-align:left;font-size:14px}.catalog img{width:100%;height:100px;object-fit:contain}.code{display:block;color:#62594e;font-size:12px}article{padding:12px 0;border-bottom:1px solid #ddd}article img{width:64px;height:70px;object-fit:contain;float:left;margin-right:10px}article .grid{clear:both;padding-top:8px}label{display:block;font-size:14px}#status{min-height:1.4em}#export{background:#a84212}p{line-height:1.45}</style>
 <header><small>KARDEŞLER TEKSTİL</small><h1>Hızlı teklif</h1></header>
-<section><h2>Mesajdan ürün ekle</h2><textarea id="message" aria-label="Mesaj veya ürün kodu" placeholder="WhatsApp mesajını veya ürün kodlarını yapıştır"></textarea><button id="add">Kodları ekle</button><p id="feedback" role="status"></p></section>
+<section><label>Ürün kodu<input id="productCode" placeholder="KT-MK-017" autocapitalize="characters" autocomplete="off"></label><button id="add">Ürünü ekle</button><p id="feedback" role="status"></p></section>
 <section><h2>Katalogdan seç</h2><div class="grid"><input id="search" type="search" aria-label="Model ara" placeholder="Model, kod, renk…"><select id="category" aria-label="Kategori"><option value="">Tüm kategoriler</option></select></div><div class="catalog" id="results"></div></section>
-<section><h2>Teklif kalemleri</h2><div id="rows"></div><label>Girilen birim fiyatlar<select id="tax"><option value="extra">%10 KDV hariç</option><option value="included">%10 KDV dahil</option></select></label><p id="total"></p><button id="export" disabled>Teklif görselini hazırla</button><p id="status" role="status"></p><div id="output"></div></section>
+<section><h2>Teklif kalemleri</h2><div id="rows"></div><label>Girilen birim fiyatlar<select id="tax"><option value="extra">%10 KDV hariç</option><option value="included">%10 KDV dahil</option></select></label><p id="total"></p><button id="export" disabled>Teklif PDF’si hazırla</button><p id="status" role="status"></p><div id="output"></div></section>
 <script src="/products.js"></script><script>
 const hero = {
     "KT-TS-040": "assets/products/hero/tshirt/kt-ts-040-lacivert.webp", "KT-TS-037": "assets/products/hero/tshirt/kt-ts-037-lacivert.webp",
@@ -48,7 +48,7 @@ const money = cents => (cents/100).toLocaleString('tr-TR',{style:'currency',curr
 const normalize = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
 function el(tag,text){const node=document.createElement(tag);if(text)node.textContent=text;return node}
 function picture(p){const img=el('img');img.src=p.src;img.alt=p.name;return img}
-function add(p){if(!selected.has(p.code))selected.set(p.code,{p,q:'',price:''})}
+function add(p){if(!selected.has(p.code))selected.set(p.code,{p,q:'',price:'',term:''})}
 function results(){
   const query=normalize($('search').value.trim());
   const list=products.filter(p=>(!$('category').value || $('category').value===p.category) && query.split(/\s+/).every(word=>normalize([p.name,p.tags,p.code,p.category].join(' ')).includes(word)));
@@ -61,11 +61,12 @@ function results(){
 for(const category of new Set(products.map(p=>p.category)))$('category').add(new Option(category,category));
 $('category').onchange=results;$('search').oninput=results;
 $('add').onclick=()=>{
-  const codes=[...new Set(($('message').value.toUpperCase().match(/\bKT-[A-Z0-9]+-\d+\b/g)||[]))];
-  const missing=codes.filter(code=>!byCode.has(code));
-  codes.filter(code=>byCode.has(code)).forEach(code=>add(byCode.get(code)));
-  $('feedback').textContent=codes.length?(codes.length-missing.length)+' model eşleşti. '+(missing.length?'Bulunamadı: '+missing.join(', '):''):'Kod bulunamadı. Katalogdan model seçebilirsin.';render();
+  const code=$('productCode').value.trim().toUpperCase(), p=byCode.get(code);
+  if(!p){$('feedback').textContent='Bu kod katalogda bulunamadı.';return}
+  add(p);render();$('feedback').textContent=p.name+' teklifte.';
 };
+$('productCode').oninput=()=>{if(byCode.has($('productCode').value.trim().toUpperCase()))$('add').click()};
+$('productCode').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
 function line(row){
   if(!/^\d+$/.test(row.q)||!/^\d+(?:[.,]\d{1,2})?$/.test(row.price))return null;
   const quantity=Number(row.q), unit=Math.round(Number(row.price.replace(',','.'))*100);
@@ -76,11 +77,11 @@ function refresh(){
   if(fileUrl){URL.revokeObjectURL(fileUrl);fileUrl=null}
   $('output').replaceChildren();$('status').textContent='';
   const values=[...selected.values()].map(line);
-  const valid=values.length>0 && values.every(Boolean);
+  const valid=values.length>0 && values.every(Boolean) && [...selected.values()].every(r=>r.term.trim());
   $('export').disabled=!valid;
   const subtotal=valid?values.reduce((acc,x)=>acc+x.sum,0):0;
   const total=$('tax').value==='extra'?subtotal+Math.round(subtotal/10):subtotal;
-  $('total').textContent=valid?'KDV dahil toplam '+money(total):'Her ürün için adet ve birim fiyat gir.';
+  $('total').textContent=valid?'KDV dahil toplam '+money(total):'Her ürün için adet, birim fiyat ve termin gir.';
   return {subtotal,total};
 }
 function render(){
@@ -90,7 +91,7 @@ function render(){
     const remove=el('button','Kaldır');remove.onclick=()=>{selected.delete(row.p.code);render()};
     a.append(picture(row.p),code,el('strong',row.p.name),el('br'),remove);
     const fields=el('div');fields.className='grid';
-    for(const [key,label,mode] of [['q','Adet','numeric'],['price','Birim fiyat (₺)','decimal']]){
+    for(const [key,label,mode] of [['q','Adet','numeric'],['price','Birim fiyat (₺)','decimal'],['term','Termin (ör. 30 iş günü)','text']]){
       const l=el('label',label),input=el('input');input.inputMode=mode;input.value=row[key];
       input.oninput=()=>{row[key]=input.value;refresh()};l.append(input);fields.append(l);
     }
@@ -102,31 +103,49 @@ try{$('tax').value=localStorage.getItem('kt-teklif-kdv')==='included'?'included'
 $('tax').onchange=()=>{try{localStorage.setItem('kt-teklif-kdv',$('tax').value)}catch{}refresh()};
 async function loadImage(src){const img=new Image();img.src=src;await img.decode();return img}
 function fit(ctx,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height);ctx.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale)}
+function pdfFromImages(images){
+ const parts=[],offsets=[0];let length=0;
+ function append(value){const bytes=typeof value==='string'?new TextEncoder().encode(value):value;parts.push(bytes);length+=bytes.length}
+ function object(id,body){offsets[id]=length;append(id+' 0 obj\n');body();append('\nendobj\n')}
+ append('%PDF-1.4\n');
+ object(1,()=>append('<< /Type /Catalog /Pages 2 0 R >>'));
+ object(2,()=>append('<< /Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>'));
+ images.forEach((bytes,i)=>{
+ const id=3+i*3,cmd='q 595 0 0 842 0 0 cm /P Do Q';
+ object(id,()=>append('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /P '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>'));
+ object(id+1,()=>{append('<< /Type /XObject /Subtype /Image /Width 850 /Height 1203 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');append(bytes);append('\nendstream')});
+ object(id+2,()=>append('<< /Length '+cmd.length+' >>\nstream\n'+cmd+'\nendstream'));
+ });
+ const start=length;append('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+ offsets.slice(1).forEach(n=>append(String(n).padStart(10,'0')+' 00000 n \n'));
+ append('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
 $('export').onclick=async()=>{
  const totals=refresh(),items=[...selected.values()].map(row=>({...row,...line(row)})),mode=$('tax').value;
- const panel=$('export').closest('section');panel.inert=true;$('status').textContent='Görsel hazırlanıyor…';
+ const panel=$('export').closest('section');panel.inert=true;$('status').textContent='PDF hazırlanıyor…';
  try{
  const logo=await loadImage('/assets/logo-kit-badge.webp');
- const canvas=el('canvas');canvas.width=850;canvas.height=240+items.length*162;
+ const pages=[];for(let start=0;start<items.length;start+=5){const canvas=el('canvas');canvas.width=850;canvas.height=1203;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,850,canvas.height);
  function write(t,x,y,size,bold=false){ctx.fillStyle='#20242a';ctx.font=(bold?'bold ':'')+size+'px Arial';ctx.fillText(t,x,y,810-x)}
  fit(ctx,logo,24,8,125,84);write('Fiyat teklifi',164,50,36,true);write(new Date().toLocaleDateString('tr-TR'),164,80,20);
- for(const [i,item] of items.entries()){
+ for(const [i,item] of items.slice(start,start+5).entries()){
    const y=102+i*162;ctx.fillStyle='#edeae6';ctx.fillRect(20,y,810,2);
    fit(ctx,await loadImage(item.p.src),24,y+6,145,146);
    write(item.p.code,190,y+30,19);write(item.p.name,190,y+65,25,true);
    write(item.quantity+' adet × '+money(item.unit),190,y+99,23);
-   write('Satır toplamı '+money(item.sum),190,y+133,23,true);
+   write('Termin: '+item.term,190,y+127,20);write('Satır toplamı '+money(item.sum),190,y+156,20,true);
  }
- const bottom=canvas.height-88;
+ if(start+5>=items.length){const bottom=canvas.height-88;
  write(mode==='extra'?'Ara toplam '+money(totals.subtotal)+'   ·   %10 KDV '+money(totals.total-totals.subtotal):'Birim fiyatlara %10 KDV dahildir.',24,bottom,22);
  write('KDV dahil toplam '+money(totals.total),24,bottom+52,32,true);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error();
- const file=new File([blob],'Kardesler-Tekstil-Teklif.png',{type:'image/png'});
- fileUrl=URL.createObjectURL(blob);const download=el('a','Görseli indir');download.href=fileUrl;download.download=file.name;
- if(navigator.canShare?.({files:[file]})){const share=el('button','Paylaş / WhatsApp');share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('status').textContent='Paylaşım açılamadı. Görseli indirebilirsin.'}};$('output').append(share,' ')}
- $('output').append(download);$('status').textContent='Teklif görseli hazır.';
- }catch{$('status').textContent='Görsel hazırlanamadı. Bağlantını kontrol edip tekrar dene.'}finally{panel.inert=false}
+ }const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));if(!jpeg)throw Error();pages.push(new Uint8Array(await jpeg.arrayBuffer()));}
+ const blob=pdfFromImages(pages),file=new File([blob],'Kardesler-Tekstil-Teklif.pdf',{type:'application/pdf'});
+ fileUrl=URL.createObjectURL(blob);const download=el('a','PDF’yi indir');download.href=fileUrl;download.download=file.name;
+ if(navigator.canShare?.({files:[file]})){const share=el('button','Paylaş / WhatsApp');share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('status').textContent='Paylaşım açılamadı. PDF’yi indirebilirsin.'}};$('output').append(share,' ')}
+ $('output').append(download);$('status').textContent='Teklif PDF’si hazır.';
+ }catch{$('status').textContent='PDF hazırlanamadı. Bağlantını kontrol edip tekrar dene.'}finally{panel.inert=false}
 };
 results();render();
 </script></html>
