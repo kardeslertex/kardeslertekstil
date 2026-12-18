@@ -141,7 +141,7 @@ const SECURITY_HEADERS = {
 
 // Cache only the final, rewritten HTML response. The deployment identifier is
 // part of the key so a new release can never serve HTML from an older release.
-const HTML_EDGE_CACHE_FALLBACK_VERSION = "20261218-form-2";
+const HTML_EDGE_CACHE_FALLBACK_VERSION = "20261218-form-3";
 const HTML_EDGE_CACHE_SECONDS = 86400;
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -234,11 +234,9 @@ const CORPORATE_CONTACT_ONLY = true;
 function corporatePage(html) {
   const address = 'kardesler@kardeslertekstil.com.tr';
   const mail = 'mailto:' + address + '?subject=Kurumsal%20Teklif%20Talebi';
-  const intro = 'Kurumsal teklif taleplerinizi e-postayla veya teklif formunu kullanarak iletin. Böylece ürün kodu, adet, logo ve teslimat bilgilerini aynı yazışmada takip edebiliriz.';
-  const notice = `<aside class="kt-order" aria-label="Sipariş koşulları"><strong>50 adedin altında sipariş kabul etmiyoruz.</strong><a href="${mail}">Kurumsal teklif için e-posta gönderin →</a><a href="tel:+902163961988">0216 396 19 88</a></aside>`;
-  const styles = `<style>.kt-order{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 26px;background:#102841;color:white;font:500 15px/1.45 Arial,sans-serif;text-align:center;padding:11px 12px}.kt-order strong{color:#ffca79}.kt-order a{color:white;text-decoration:underline;text-underline-offset:3px}.quote-paths-grid a[href^="mailto"]{order:-1;border-top:4px solid #de762a}@media(max-width:650px){.kt-order{font-size:13px;gap:3px 14px}.kt-order strong{width:100%}}</style>`;
+  const intro = 'Kurumsal teklif için ürün kodunu ve sipariş adedini e-postayla veya teklif formuyla iletebilirsiniz.';
+  const styles = `<style>.quote-paths-grid a[href^="mailto"]{order:-1;border-top:4px solid #de762a}</style>`;
   return html.replace(/<\/head>/i, styles + '</head>')
-    .replace(/<\/header>/i, '</header>' + notice)
     .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (link, offset, source) => {
       const tag = link.slice(0,link.indexOf('>')+1);
       if (/lbWhatsapp|fab-wa/i.test(tag)) return '';
@@ -256,7 +254,8 @@ function corporatePage(html) {
       const suffix = body && /^[a-z0-9%+_.~-]+$/i.test(body[1]) ? '&amp;body='+body[1] : '';
       return `<a class="btn btn-accent" href="${mail}${suffix}">${/btn-accent/.test(tag)?'Teklif Al':'E-postayla Teklif Al'}</a>`;
     })
-    .replace(/<p\b([^>]*)>[^<]*(?:WhatsApp|Hızlı ilk temas|size en uygun iletişim kanalını)[^<]*<\/p>/gi, (_,attrs)=>'<p'+attrs+'>'+intro+'</p>')
+    .replace(/<p\b([^>]*)>[^<]*(?:Hızlı ilk temas|size en uygun iletişim kanalını)[^<]*<\/p>/gi, (_,attrs)=>'<p'+attrs+'><strong>Minimum sipariş 50 adettir.</strong><br>'+intro+'</p>')
+    .replace(/<p\b([^>]*)>[^<]*WhatsApp[^<]*<\/p>/gi, (_,attrs)=>'<p'+attrs+'>Logo, ürün görseli ve teknik şartnamenizi e-postayla paylaşabilirsiniz.</p>')
     .replace(/WhatsApp[’']tan/gi,'e-postayla').replace(/WhatsApp(?![-_.])/gi,'e-posta');
 }
 
