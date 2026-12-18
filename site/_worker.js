@@ -33,6 +33,7 @@ const LEGACY_PHP_PAGES = new Map([
 // caches ignore query strings, so a new pathname is required for a reliable
 // cache break when the hero markup and its JavaScript change together.
 const RELEASE_ASSET_ALIASES = new Map([
+  ["/catalog-ui-20261218-form.js", "/catalog.js"],
   ["/catalog-ui-20261218-mail.js", "/catalog.js"],
   ["/workwear-hero-20261113-2.js", "/workwear-hero.js"],
   ["/home-site-20261113-product-info-fix.js", "/site.js"],
@@ -140,7 +141,7 @@ const SECURITY_HEADERS = {
 
 // Cache only the final, rewritten HTML response. The deployment identifier is
 // part of the key so a new release can never serve HTML from an older release.
-const HTML_EDGE_CACHE_FALLBACK_VERSION = "20261218-mail-1";
+const HTML_EDGE_CACHE_FALLBACK_VERSION = "20261218-form-2";
 const HTML_EDGE_CACHE_SECONDS = 86400;
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -233,21 +234,19 @@ const CORPORATE_CONTACT_ONLY = true;
 function corporatePage(html) {
   const address = 'kardesler@kardeslertekstil.com.tr';
   const mail = 'mailto:' + address + '?subject=Kurumsal%20Teklif%20Talebi';
-  const intro = 'Kurumsal teklif taleplerinizi e-postayla iletin. Böylece ürün kodu, adet, logo ve teslimat bilgilerini aynı yazışmada takip edebiliriz.';
+  const intro = 'Kurumsal teklif taleplerinizi e-postayla veya teklif formunu kullanarak iletin. Böylece ürün kodu, adet, logo ve teslimat bilgilerini aynı yazışmada takip edebiliriz.';
   const notice = `<aside class="kt-order" aria-label="Sipariş koşulları"><strong>50 adedin altında sipariş kabul etmiyoruz.</strong><a href="${mail}">Kurumsal teklif için e-posta gönderin →</a><a href="tel:+902163961988">0216 396 19 88</a></aside>`;
-  const styles = `<style>.kt-order{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 26px;background:#102841;color:white;font:500 15px/1.45 Arial,sans-serif;text-align:center;padding:11px 12px}.kt-order strong{color:#ffca79}.kt-order a{color:white;text-decoration:underline;text-underline-offset:3px}.quote-paths-grid a[href^="mailto"]{order:-1;border-top:4px solid #de762a}.kt-brief{background:#fff;color:#102841;padding:clamp(20px,4vw,44px);border-radius:8px;align-self:start;overflow-wrap:anywhere}.kt-brief p{color:inherit;margin:18px 0;line-height:1.55}.kt-brief a{color:#074982;text-decoration:underline}.quote-paths-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))!important}@media(max-width:650px){.kt-order{font-size:13px;gap:3px 14px}.kt-order strong{width:100%}}</style>`;
+  const styles = `<style>.kt-order{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 26px;background:#102841;color:white;font:500 15px/1.45 Arial,sans-serif;text-align:center;padding:11px 12px}.kt-order strong{color:#ffca79}.kt-order a{color:white;text-decoration:underline;text-underline-offset:3px}.quote-paths-grid a[href^="mailto"]{order:-1;border-top:4px solid #de762a}@media(max-width:650px){.kt-order{font-size:13px;gap:3px 14px}.kt-order strong{width:100%}}</style>`;
   return html.replace(/<\/head>/i, styles + '</head>')
     .replace(/<\/header>/i, '</header>' + notice)
-    .replace(/<script[^>]+challenges\.cloudflare\.com\/turnstile[^>]*><\/script>/gi, '')
-    .replace(/<form\b[^>]*id="teklif-formu"[^>]*>[\s\S]*?<\/form>/i, `<article class="kt-brief" id="kurumsal-teklif"><h2>E-postayla teklif alın</h2><p><strong>Minimum sipariş 50 adettir.</strong></p><p>Firma adınızı, ürün kodunu, adet ve beden dağılımını, teslimat şehrini ve hedef tarihi yazın. Varsa logonuzu ve teknik şartnamenizi ekleyin.</p><a href="${mail}">${address}</a></article>`)
     .replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (link, offset, source) => {
       const tag = link.slice(0,link.indexOf('>')+1);
-      if (/lbWhatsapp|lbFormDetail|fab-wa/i.test(tag)) return '';
+      if (/lbWhatsapp|fab-wa/i.test(tag)) return '';
       if (/id="lbQuote"/.test(tag)) return tag + 'E-postayla Teklif Al</a>';
       const chat = /wa\.me\/|whatsapp/i.test(tag);
-      const form = /#teklif-formu|btn-quote-form/i.test(tag);
-      if (!chat && !form) return link;
-      if (/quote-path-card/.test(tag)) return form ? '' : '<a class="quote-path-card" href="tel:+902163961988"><span class="quote-path-kicker">Sabit telefon</span><h3>Telefonla bilgi alın</h3><p>Ürün ve üretim süreciyle ilgili sorularınız için bizi arayın.</p><strong>0216 396 19 88</strong></a>';
+      if (!chat) return link;
+      if (/btn-accent/.test(tag)) return '<a class="btn btn-accent" href="/iletisim#teklif-formu">Teklif Al</a>';
+      if (/quote-path-card/.test(tag)) return '<a class="quote-path-card" href="tel:+902163961988"><span class="quote-path-kicker">Sabit telefon</span><h3>Telefonla bilgi alın</h3><p>Ürün ve üretim süreciyle ilgili sorularınız için bizi arayın.</p><strong>0216 396 19 88</strong></a>';
       const next = source.slice(offset+link.length,offset+link.length+280);
       if (/^\s*<a\b[^>]*mailto:/i.test(next)) return '';
       if (chat && /^\s*<a\b[^>]*#teklif-formu/i.test(next)) return '<a class="btn btn-secondary-dark" href="tel:+902163961988">Telefonla Ara</a>';
@@ -258,18 +257,14 @@ function corporatePage(html) {
       return `<a class="btn btn-accent" href="${mail}${suffix}">${/btn-accent/.test(tag)?'Teklif Al':'E-postayla Teklif Al'}</a>`;
     })
     .replace(/<p\b([^>]*)>[^<]*(?:WhatsApp|Hızlı ilk temas|size en uygun iletişim kanalını)[^<]*<\/p>/gi, (_,attrs)=>'<p'+attrs+'>'+intro+'</p>')
-    .replace(/iletişim ve form sayfası/g,'e-posta ve telefon bilgileri')
-    .replace(/Teklif formunda/g,'Teklif e-postasında').replace(/teklif formunda/g,'teklif e-postasında')
-    .replace(/teklif formunu/gi,'teklif e-postasını').replace(/Teklif Formu/g,'E-postayla Teklif')
     .replace(/WhatsApp[’']tan/gi,'e-postayla').replace(/WhatsApp(?![-_.])/gi,'e-posta');
 }
 
 function corporateCatalog(js) {
   return js.replace(/^ *var WHATSAPP = .*;$/m,'')
     .replace(/var wa = el\("a", "btn btn-whatsapp".*;[\s\S]*?wa\.rel = "noopener";/, 'var wa = el("a", "btn btn-secondary-dark", "Telefonla Ara");\n    wa.href = "tel:+902163961988";')
-    .replace(/form\.href = "iletisim[^\n]+/, 'form.href = "mailto:kardesler@kardeslertekstil.com.tr?subject=" + encodeURIComponent(intent);')
-    .replace('"btn btn-secondary-dark", "Yazılı Teklif İsteyin"','"btn btn-accent", "E-postayla Teklif Al"')
-    .replace(/^ *(?:var lbWhatsapp =|lbWhatsapp\.href =|var formLink =|if \(lbFormDetail\)|var lbFormDetail =).*$/gm, '')
+    .replace('"btn btn-secondary-dark", "Yazılı Teklif İsteyin"','"btn btn-accent", "Teklif Formunu Aç"')
+    .replace(/^ *(?:var lbWhatsapp =|lbWhatsapp\.href =).*$/gm, '')
     .replace(/WhatsApp üzerinden/g,'e-posta ile');
 }
 
@@ -592,7 +587,7 @@ export default {
             const path = RELEASE_ASSET_ALIASES.get(source.pathname) || source.pathname;
             if (path === "/hero-products.js") element.setAttribute("src", "/home-hero-products-20261113-mont-colors.js");
             else if (path === "/site.js") element.setAttribute("src", "/home-site-20261113-product-info-fix.js");
-            else if (path === "/catalog.js") element.setAttribute("src", CORPORATE_CONTACT_ONLY ? "/catalog-ui-20261218-mail.js" : "/catalog-ui-20260912-memory.js");
+            else if (path === "/catalog.js") element.setAttribute("src", CORPORATE_CONTACT_ONLY ? "/catalog-ui-20261218-form.js" : "/catalog-ui-20260912-memory.js");
             else if (path === "/bilgi-merkezi/knowledge-center.js" && url.pathname === "/bilgi-merkezi/") element.setAttribute("src", "/knowledge-data-20261113-export.js");
           },
         })
