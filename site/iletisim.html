@@ -238,10 +238,16 @@
         urunField.value = match.value;
         matchedCategory = true;
       } else {
-        var custom = Array.prototype.find.call(urunField.options, function (opt) {
-          return opt.value === "Özel Tasarım";
-        });
-        if (custom) urunField.value = custom.value;
+        // Model adını mesajda koru. Karma talepleri tek kategoriye zorlama.
+        var model = urun.trim().toLocaleLowerCase("tr-TR");
+        var category = "Özel Tasarım";
+        if (!/[+,/&;]|(?:^|\s)(?:ve|ile)(?:\s|$)/.test(model)) {
+          if (/(^| )tişörtü?$/.test(model)) category = "Tişört";
+          else if (/(^| )polar( mont| iş montu| sweat)?$/.test(model)) category = "Polar ve Polar Mont";
+          else if (/(^| )önlü(k|ğü)$/.test(model)) category = "İş Önlüğü";
+          else if (/(^| )tulumu?$/.test(model)) category = "İş Tulumu";
+        }
+        urunField.value = category;
       }
     }
 
